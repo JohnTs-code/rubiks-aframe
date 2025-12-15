@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rubik's Cube (A-Frame)</title>
+
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="./js/rubiks.js"></script>
+
+    <style>
+      #overlay {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 10;
+        background: rgba(0, 0, 0, 0.55);
+        color: white;
+        padding: 10px;
+        border-radius: 10px;
+        font-family: system-ui, sans-serif;
+        user-select: none;
+      }
+      #overlay button { margin: 2px; }
+      #overlay kbd {
+        background: rgba(255,255,255,0.18);
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="overlay">
+      <div><b>Moves</b></div>
+      <div>
+        <button data-move="U">U</button><button data-move="U'">U'</button>
+        <button data-move="D">D</button><button data-move="D'">D'</button><br/>
+        <button data-move="L">L</button><button data-move="L'">L'</button>
+        <button data-move="R">R</button><button data-move="R'">R'</button><br/>
+        <button data-move="F">F</button><button data-move="F'">F'</button>
+        <button data-move="B">B</button><button data-move="B'">B'</button>
+      </div>
+      <div style="margin-top:6px;">
+        <button id="scramble">Scramble</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div style="margin-top:6px; font-size:12px;">
+        Keybinds:
+        <kbd>1</kbd>=U <kbd>2</kbd>=D <kbd>3</kbd>=L <kbd>4</kbd>=R <kbd>5</kbd>=F <kbd>6</kbd>=B,
+        <kbd>Shift</kbd> για αντίστροφο,
+        <kbd>C</kbd>=Scramble,
+        <kbd>0</kbd>=Reset,
+        <kbd>Q</kbd>=Up,
+        <kbd>E</kbd>=Down
+      </div>
+    </div>
+
+    <a-scene stats renderer="colorManagement: true">
+      <a-assets>
+        <img id="pano" src="./assets/pano.jpg" crossorigin="anonymous" />
+      </a-assets>
+
+      <a-sky src="#pano" rotation="0 -90 0"></a-sky>
+
+      <a-entity light="type: ambient; intensity: 0.55"></a-entity>
+      <a-entity light="type: directional; intensity: 0.9" position="2 6 4"></a-entity>
+
+      <a-plane rotation="-90 0 0" width="50" height="50" color="#222"></a-plane>
+
+      <a-entity id="rig" position="0 3.2 8">
+        <a-camera look-controls="pointerLockEnabled: true" wasd-controls="acceleration: 18"></a-camera>
+      </a-entity>
+
+      <a-text value="IOANNIS TSIATSIOS"
+              position="-6.2 5.2 0.8"
+              rotation="0 20 0"
+              align="left"
+              color="#FFD700"
+              width="12"
+              material="side: double"></a-text>
+
+      <a-entity id="rubiks" position="0 4.2 0" rubiks-cube="cubieSize: 0.95; gap: 0.06; turnDuration: 240"></a-entity>
+
+      <a-box position="-4.8 3.5 -3.2" depth="1.2" height="1.2" width="1.2" color="#44aa55"></a-box>
+      <a-sphere position="4.8 3.6 -3.2" radius="0.9" color="#4455aa"></a-sphere>
+    </a-scene>
+
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        const rubiksEl = document.querySelector('#rubiks');
+        const rig = document.querySelector('#rig');
+
+        let up = false;
+        let down = false;
+
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+        let lastT = performance.now();
+        const flyLoop = (t) => {
+          const dt = (t - lastT) / 1000;
+          lastT = t;
+
+          const dir = (up ? 1 : 0) + (down ? -1 : 0);
+          if (dir !== 0) {
+            const p = rig.object3D.position;
+            p.y = clamp(p.y + dir * 3.4 * dt, 0.8, 14.0);
+          }
+
+          requestAnimationFrame(flyLoop);
+        };
+        requestAnimationFrame(flyLoop);
+
+        rubiksEl.addEventListener('loaded', () => {
+          const cube = rubiksEl.components['rubiks-cube'];
+          const doMove = (m) => cube.enqueueMove(m);
+
+          document.querySelectorAll('[data-move]').forEach(btn => {
+            btn.addEventListener('click', () => doMove(btn.dataset.move));
+          });
+
+          document.querySelector('#scramble').addEventListener('click', () => cube.scramble(20));
+          document.querySelector('#reset').addEventListener('click', () => cube.resetCube());
+
+          const digitMap = {
+            Digit1: 'U',
+            Digit2: 'D',
+            Digit3: 'L',
+            Digit4: 'R',
+            Digit5: 'F',
+            Digit6: 'B'
+          };
+
+          window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyQ') {
+              up = true;
+              e.preventDefault();
+              return;
+            }
+            if (e.code === 'KeyE') {
+              down = true;
+              e.preventDefault();
+              return;
+            }
+            if (e.code === 'KeyC') {
+              cube.scramble(20);
+              e.preventDefault();
+              return;
+            }
+            if (e.code === 'Digit0') {
+              cube.resetCube();
+              e.preventDefault();
+              return;
+            }
+
+            const face = digitMap[e.code];
+            if (!face) return;
+
+            const prime = e.shiftKey ? "'" : "";
+            doMove(face + prime);
+            e.preventDefault();
+          });
+
+          window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyQ') {
+              up = false;
+              e.preventDefault();
+              return;
+            }
+            if (e.code === 'KeyE') {
+              down = false;
+              e.preventDefault();
+              return;
+            }
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
