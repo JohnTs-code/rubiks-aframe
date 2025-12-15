@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Part 2 - Q4 Stats</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <style>
+      #ui {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        background: rgba(0,0,0,0.6);
+        color: #fff;
+        padding: 10px;
+        border-radius: 10px;
+        font-family: system-ui, sans-serif;
+        width: 280px;
+        user-select: none;
+      }
+      #ui button { margin: 4px 2px; }
+      #ui .small { font-size: 12px; line-height: 1.35; opacity: 0.95; margin-top: 6px; }
+      #ui .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    </style>
+  </head>
+
+  <body>
+    <div id="ui">
+      <div><b>Ερώτηση 4 (***): Stats</b></div>
+      <div class="small">Προσθέτουμε 5 κύβους στο <span class="mono">[0,2,0]</span> (ίδιες συντεταγμένες).</div>
+      <button id="add">Add 5 cubes</button>
+      <button id="remove">Remove 5 cubes</button>
+      <div id="status" class="small mono">extra: 0</div>
+    </div>
+    <a-scene stats>
+      <a-entity camera look-controls position="0 2 4"></a-entity>
+
+      <a-entity position="0 2 0" rotation="0 0 0">
+        <a-box position="0 2 0" color="#ff0000"></a-box>
+      </a-entity>
+
+      <a-box position="0 2 0" color="#0000ff"></a-box>
+
+      <a-entity id="extras"></a-entity>
+
+      <a-light type="ambient" intensity="0.9"></a-light>
+      <a-light type="directional" intensity="0.8" position="1 2 1"></a-light>
+    </a-scene>
+
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        const extras = document.getElementById('extras');
+        const status = document.getElementById('status');
+        const boxes = [];
+
+        const update = () => {
+          status.textContent = 'extra: ' + boxes.length;
+        };
+
+        const add5 = () => {
+          remove5();
+          for (let i = 0; i < 5; i++) {
+            const b = document.createElement('a-box');
+            b.setAttribute('position', '0 2 0');
+            b.setAttribute('rotation', '0 0 0');
+            b.setAttribute('color', '#00ffff');
+            b.setAttribute('scale', `${1 + i*0.06} ${1 + i*0.06} ${1 + i*0.06}`);
+            extras.appendChild(b);
+            boxes.push(b);
+          }
+          update();
+        };
+
+        const remove5 = () => {
+          while (boxes.length) {
+            const b = boxes.pop();
+            if (b && b.parentNode) b.parentNode.removeChild(b);
+          }
+          update();
+        };
+
+        document.getElementById('add').addEventListener('click', add5);
+        document.getElementById('remove').addEventListener('click', remove5);
+
+        update();
+      });
+    </script>
+  </body>
+</html>
